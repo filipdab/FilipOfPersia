@@ -13,6 +13,25 @@ He runs, jumps across chasms, hangs from ledges, dodges spikes, crumbling floors
 | ![Start](screenshots/01_start.png) | ![Spikes and pressure plate](screenshots/03_spikes.png) |
 | ![Sword fight](screenshots/04_swordfight.png) | ![Hanging from a ledge](screenshots/05_hanging.png) |
 | ![Level 2](screenshots/06_level2.png) | ![Level 3](screenshots/07_level3.png) |
+| ![Level 4: The Old Aqueduct](screenshots/08_level4.png) | ![Level 5: The Hall of Pillars](screenshots/09_level5.png) |
+| ![Level 6: The Collapsing Bridge](screenshots/10_level6.png) | ![Level 7: The Treasury](screenshots/11_level7.png) |
+| ![Level 8: The Barracks](screenshots/12_level8.png) | ![Level 9: The Tower](screenshots/13_level9.png) |
+| ![Level 10: The Vizier's Throne](screenshots/14_level10.png) | |
+
+## Levels
+
+1. The Cells
+2. The Cisterns
+3. The Vizier's Gate
+4. The Old Aqueduct: a chasm over spikes, a crumbling floor and a gate you open from below
+5. The Hall of Pillars: two floors down, a timed gate and an exit plate
+6. The Collapsing Bridge: crumbling floors over the abyss and a leap you only make by grabbing the far ledge
+7. The Treasury: climb, fight, jump and come back to the exit plate
+8. The Barracks: three guards and a tunnel above the abyss
+9. The Tower: eight floors up, with a gate opened from the floor below
+10. The Vizier's Throne: the vizier's champion guards the way out
+
+Guards get faster and parry more often from level to level.
 
 ## Controls (classic keyboard scheme)
 
@@ -52,6 +71,7 @@ Builds are made with PyInstaller by `.github/workflows/build.yml`. Pushing a tag
 ```bash
 python3 tests/test_game.py           # headless mechanics test (plays through level 1)
 python3 tests/test_game.py --shots   # also regenerates the screenshots
+python3 tests/test_levels.py         # scripted playthroughs of levels 4-10 (--shots, -v)
 ```
 
 All graphics and sounds are generated in code, so the game ships as a single Python file.

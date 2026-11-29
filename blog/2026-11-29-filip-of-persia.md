@@ -27,7 +27,7 @@ Filip trafił do lochów wezyra Zahhaka. Ma 30 minut, żeby się wydostać. Po d
 
 ![Ostrożne kroki obok kolców i płyty naciskowej](../screenshots/03_spikes.png)
 
-Są trzy poziomy: *The Cells*, *The Cisterns* i *The Vizier's Gate*. Wszystkie zaprojektowałem od zera, na siatce pokoi 10 × 3 płytki, przełączanych ekran po ekranie jak w klasykach.
+Jest dziesięć poziomów, od *The Cells* przez *The Old Aqueduct*, *The Collapsing Bridge* i ośmiopiętrową *The Tower* aż po *The Vizier's Throne*, gdzie drogę do wolności zagradza czempion wezyra. Wszystkie zaprojektowałem od zera, na siatce pokoi 10 × 3 płytki, przełączanych ekran po ekranie jak w klasykach.
 
 ## Sterowanie jak dawniej
 
@@ -98,6 +98,6 @@ python3 filip_of_persia.py
 
 ## Co dalej
 
-Na liście mam więcej poziomów, pułapkę z ostrzami, obsługę pada i edytor poziomów, w którym mapę rysuje się znakami w pliku tekstowym. Jeśli zagrasz i utkniesz na którymś skoku albo masz pomysł na pułapkę, daj znać w *Issues* na GitHubie.
+Na liście mam pułapkę z ostrzami, obsługę pada i edytor poziomów, w którym mapę rysuje się znakami w pliku tekstowym. Jeśli zagrasz i utkniesz na którymś skoku albo masz pomysł na pułapkę, daj znać w *Issues* na GitHubie.
 
 A teraz do lochów. Klepsydra już się sypie.

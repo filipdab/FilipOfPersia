@@ -37,6 +37,16 @@ def col_of(x):
     return int(x // TW)
 
 
+def floor_hit(lvl, c, y0, y1):
+    """Row whose floor is crossed when falling from y0 to y1 in column c (or None).
+
+    A fast fall can skip a whole floor band in one frame, so every row in between is checked."""
+    for r in range(row_of(y0), row_of(y1) + 1):
+        if y0 < FS(r) <= y1 and lvl.support(c, r):
+            return r
+    return None
+
+
 def lerp(a, b, k):
     return a + (b - a) * k
 
@@ -50,6 +60,7 @@ def clamp(v, a, b):
 #          '|' pillar   't' torch   'S' start   'p' potion   'P' big potion
 #          'G' guard   'E' exit door   '0' exit plate
 #          '1'-'4' pressure plate opening gates 'a'-'d'
+#          'V' the vizier's champion (strongest guard)
 LEVELS = [
     {"title": "The Cells", "skill": 0, "rooms": [[
         ["#S..t...  ",
@@ -87,6 +98,57 @@ LEVELS = [
          "..G.~.0..#",
          "##########"],
     ]]},
+    # from here on a level is one full map: 10 columns and 3 rows per room
+    {"title": "The Old Aqueduct", "skill": 1, "map": [
+        "#S.t..|...   ....~..a...t.E..#",
+        "##########   #.p.....t..G..^1.",
+        "##########^^^#################",
+    ]},
+    {"title": "The Hall of Pillars", "skill": 2, "map": [
+        "#S.t^^..|.  ..t~..p#",
+        "##########^^# .....#",
+        "#. .t.a.|..G.....1.#",
+        "#..t..~~.. ..|...0 #",
+        "#..Et....|^^..t..p.#",
+        "####################",
+    ]},
+    {"title": "The Collapsing Bridge", "skill": 2, "map": [
+        "######### P.######################## .E#",
+        "#S.t..~~~..|.  .~...t..G.....~~~.   ...#",
+        "######   ####  # ############^^^#   ####",
+    ]},
+    {"title": "The Treasury", "skill": 3, "map": [
+        "##############################",
+        "######## ..1t..G.|...a..t... #",
+        "#S.t^^.p.################## .#",
+        "# ..0.t.P.|.G...p.  .......t.#",
+        "#..t....~.....|...^^...t..E..#",
+        "########^#####################",
+    ]},
+    {"title": "The Barracks", "skill": 3, "map": [
+        "########################################",
+        "#S.t..G.^..t...|G.. ######### ..t.G..E.#",
+        "###################..t^.~~..p.##########",
+    ]},
+    {"title": "The Tower", "skill": 4, "map": [
+        "####################",
+        "#..E..t...0..G..t. #",
+        "# ...~~.P..t..~~...#",
+        "#...t..  ...|..G.. #",
+        "# ..t..^^..G..t....#",
+        "#...|..t.a..p...t. #",
+        "# .1..t....|...t...#",
+        "#....t.~~..G.|...t #",
+        "#S.t..^..|..p..t...#",
+    ]},
+    {"title": "The Vizier's Throne", "skill": 4, "map": [
+        "##############################",
+        "#S.t.|....   ..G.t..^..~.p.. #",
+        "##########^^^##########^### .#",
+        "#                         ...#",
+        "#.Et..|.0...|.V..t..|.^.p....#",
+        "##############################",
+    ]},
 ]
 
 GUARD_SKILL = [
@@ -94,7 +156,11 @@ GUARD_SKILL = [
     dict(hp=3, block=0.15, hit=18, cool=(90, 150)),
     dict(hp=4, block=0.35, hit=16, cool=(70, 120)),
     dict(hp=5, block=0.50, hit=14, cool=(50, 100)),
+    dict(hp=5, block=0.58, hit=13, cool=(45, 90)),
+    dict(hp=6, block=0.65, hit=13, cool=(40, 80)),
+    dict(hp=8, block=0.72, hit=12, cool=(35, 70)),   # 'V': the vizier's champion
 ]
+BOSS_SKILL = len(GUARD_SKILL) - 1
 
 
 # -------------------------------------------------------------------- sound
@@ -176,12 +242,16 @@ class Level:
     def __init__(self, idx):
         spec = LEVELS[idx]
         self.idx, self.spec = idx, spec
-        grid = []
-        for rrow in spec["rooms"]:
-            for r in range(RR):
-                grid.append("".join(room[r] for room in rrow))
+        if "map" in spec:
+            grid = list(spec["map"])
+        else:
+            grid = []
+            for rrow in spec["rooms"]:
+                for r in range(RR):
+                    grid.append("".join(room[r] for room in rrow))
         self.rows, self.cols = len(grid), len(grid[0])
         assert all(len(g) == self.cols for g in grid), "ragged level"
+        assert self.cols % RC == 0 and self.rows % RR == 0, "level must be whole rooms"
         self.t = [list(s) for s in grid]
         self.gates, self.gate_timer = {}, {}
         self.plates, self.plate_down = {}, {}
@@ -203,7 +273,10 @@ class Level:
                 elif ch == 'P':
                     self.potions[(c, r)], ch = 'big', '.'
                 elif ch == 'G':
-                    self.guard_spawns.append((c, r))
+                    self.guard_spawns.append((c, r, spec['skill']))
+                    ch = '.'
+                elif ch == 'V':
+                    self.guard_spawns.append((c, r, BOSS_SKILL))
                     ch = '.'
                 elif ch in 'abcd':
                     self.gates[(c, r)] = 0.0
@@ -320,13 +393,13 @@ class Level:
         for d in list(self.debris):
             d['vy'] = min(d['vy'] + GRAV, MAXVY)
             ny = d['y'] + d['vy']
-            rr = row_of(ny)
             if (not d['hit'] and p.alive and p.state in GROUNDED_HURTABLE and abs(p.x - d['x']) < 30
                     and p.y - 95 < ny < p.y - 30):
                 d['hit'] = True
                 p.hurt(0, 'debris')
-            if d['y'] < FS(rr) <= ny and self.support(d['c'], rr):
-                self.rubble.add((d['c'], rr))
+            hit = floor_hit(self, d['c'], d['y'], ny)
+            if hit is not None:
+                self.rubble.add((d['c'], hit))
                 self.debris.remove(d)
                 game.snd.play('thud')
                 continue
@@ -773,8 +846,9 @@ class Player(Actor):
                     if xb is not None:
                         self.hang_on(xb, rl)
                         return
-            if py < FS(rr) <= ny and lvl.support(col_of(self.x), rr):
-                self.y = FS(rr)
+            hit = floor_hit(lvl, col_of(self.x), py, ny)
+            if hit is not None:
+                self.y = FS(hit)
                 self.landed()
                 return
         self.y = ny
@@ -867,7 +941,7 @@ class Player(Actor):
     def st_strike(self, inp):
         if self.t == 9:
             g = self.foe(260)
-            if g and 25 < abs(g.x - self.x) < 95:
+            if g and 25 < abs(g.x - self.x) < 105:     # same reach as the guards
                 g.struck(self)
         if self.t >= 20:
             self.set('fight')
@@ -894,9 +968,9 @@ class Player(Actor):
                 return
             self.vy = min(self.vy + GRAV, MAXVY)
             ny = self.y + self.vy
-            rr = row_of(ny)
-            if self.y < FS(rr) <= ny and lvl.support(self.col(), rr):
-                self.y = FS(rr)
+            hit = floor_hit(lvl, self.col(), self.y, ny)
+            if hit is not None:
+                self.y = FS(hit)
                 self.vy = 0
             else:
                 self.y = ny
@@ -1056,7 +1130,7 @@ class Guard(Actor):
             if self.t >= 14:
                 self.set('guard')
         elif st in ('hurt', 'recoil'):
-            if self.t < 6:
+            if self.t < 6 and st == 'hurt':      # a parried guard staggers in place: open to a counter
                 self.walk(-self.face * 2)
             if self.t >= 18:
                 self.set('guard')
@@ -1092,6 +1166,12 @@ GUARD_PALS = [
          hair=(30, 20, 10), band=None, hat=(235, 235, 235)),
     dict(pants=(80, 58, 120), torso=(46, 30, 82), sash=(210, 60, 60), skin=(175, 118, 80),
          hair=(20, 14, 8), band=None, hat=(210, 60, 60)),
+    dict(pants=(60, 60, 70), torso=(34, 34, 42), sash=(190, 190, 205), skin=(180, 122, 84),
+         hair=(18, 12, 8), band=None, hat=(190, 190, 205)),
+    dict(pants=(140, 30, 40), torso=(92, 16, 26), sash=(240, 170, 40), skin=(178, 120, 82),
+         hair=(18, 12, 8), band=None, hat=(240, 170, 40)),
+    dict(pants=(24, 22, 28), torso=(14, 12, 18), sash=(250, 205, 70), skin=(168, 112, 76),
+         hair=(10, 8, 6), band=None, hat=(250, 205, 70)),
 ]
 
 
@@ -1385,9 +1465,8 @@ class Game:
         c, r = self.level.start
         self.player = Player(self, c * TW + 32, FS(r), 1)
         self.player.hp, self.player.maxhp = self.saved_hp
-        skill = self.level.spec['skill']
         self.guards = []
-        for gc, gr in self.level.guard_spawns:
+        for gc, gr, skill in self.level.guard_spawns:
             gx = gc * TW + 32
             self.guards.append(Guard(self, gx, FS(gr), 1 if self.player.x > gx else -1, skill))
         self.mode = 'play'

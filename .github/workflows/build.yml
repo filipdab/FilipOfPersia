@@ -36,7 +36,9 @@ jobs:
         env:
           SDL_VIDEODRIVER: dummy
           SDL_AUDIODRIVER: dummy
-        run: python tests/test_game.py
+        run: |
+          python tests/test_game.py
+          python tests/test_levels.py
       - name: Build executable
         run: pyinstaller --onefile --windowed --name FilipOfPersia filip_of_persia.py
       - name: Package (Windows)
