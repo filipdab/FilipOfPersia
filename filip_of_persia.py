@@ -137,7 +137,7 @@ LEVELS = [
         "#...t..  ...|..G.. #",
         "# ..t..^^..G..t....#",
         "#...|..t.a..p...t. #",
-        "# .1..t....|...t...#",
+        "# ....t....|...t1..#",
         "#....t.~~..G.|...t #",
         "#S.t..^..|..p..t...#",
     ]},
@@ -783,6 +783,11 @@ class Player(Actor):
         if self.t == 10:
             r = self.row()
             xb = self.find_ledge(r - 1, -40, 66) if r > 0 else None
+            if xb is None and r > 0:        # the ledge is behind Filip: turn and grab it anyway
+                self.face = -self.face
+                xb = self.find_ledge(r - 1, -40, 66)
+                if xb is None:
+                    self.face = -self.face
             if xb is not None:
                 self.ledge = (xb, r - 1)
                 self.sx, self.sy = self.x, self.y

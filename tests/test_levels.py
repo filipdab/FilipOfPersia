@@ -313,7 +313,7 @@ def level9(b):        # The Tower
     b.climb_up(L)                       # row 7
     b.fight()
     b.run_col(1)
-    b.climb_up(R)                       # row 6, plate at col 3 opens the gate above
+    b.climb_up(R)                       # row 6, plate at col 16 opens the gate above
     b.run_to(18 * 64 + 40)
     b.climb_up(L)                       # row 5
     b.run_col(12)

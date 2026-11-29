@@ -198,6 +198,19 @@ def test_level3_shots():
     d.shot("07_level3.png")
 
 
+def test_jump_up_grabs_ledge_behind():
+    d = Driver(8)                     # The Tower: hole in the ceiling at col 18, ledge to its left
+    p = d.p
+    d.settle()
+    p.x, p.face = 18 * 64 + 40, 1     # under the hole, facing the wall
+    d.settle()
+    d.held = {'U'}
+    d.tick(90)
+    d.held = set()
+    d.settle()
+    check(p.row() == 7 and p.state == 'stand', f"Up facing away still climbs (row={p.row()}, st={p.state})")
+
+
 def test_death_prompt_stays():
     d = Driver(4)
     p = d.p
@@ -233,6 +246,7 @@ if __name__ == "__main__":
     test_falls()
     test_climb_down_and_standing_jump()
     test_level3_shots()
+    test_jump_up_grabs_ledge_behind()
     test_death_prompt_stays()
     print("FAILED" if check.failed else "ALL PASSED")
     sys.exit(1 if check.failed else 0)
