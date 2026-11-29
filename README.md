@@ -6,6 +6,8 @@ He runs, jumps across chasms, hangs from ledges, dodges spikes, crumbling floors
 
 ![Title](screenshots/00_title.png)
 
+📝 Blog post (PL): [Filip of Persia: jak powstała platformówka w lochach w jednym pliku Pythona](blog/2026-11-29-filip-of-persia.md)
+
 | | |
 |---|---|
 | ![Start](screenshots/01_start.png) | ![Spikes and pressure plate](screenshots/03_spikes.png) |
