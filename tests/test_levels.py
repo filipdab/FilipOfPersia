@@ -9,6 +9,7 @@ import sys
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+os.environ["FOP_SAVE"] = os.path.join(__import__("tempfile").mkdtemp(), "save.json")   # never touch the real save
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 import pygame  # noqa: E402

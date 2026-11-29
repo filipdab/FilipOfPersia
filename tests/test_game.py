@@ -7,6 +7,7 @@ import sys
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+os.environ["FOP_SAVE"] = os.path.join(__import__("tempfile").mkdtemp(), "save.json")   # never touch the real save
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 import pygame  # noqa: E402
@@ -232,6 +233,45 @@ def test_death_prompt_stays():
     check(p is not d.p and d.p.alive, "ENTER restarts the level")
 
 
+def test_save_and_continue():
+    fp.clear_save()
+    g = fp.Game()
+    check(g.save is None, "no save on a fresh install")
+    g.new_game()
+    g.load(5)
+    g.player.hp, g.player.maxhp = 4, 5
+    g.time_left = 20 * 60 * fp.FPS
+    g.player.exited = True
+    inp = fp.Inp()
+    for _ in range(60):
+        g.update(inp)
+    check(g.level_idx == 6, f"level 6 finished -> level 7 (level={g.level_idx + 1})")
+    sv = fp.read_save()
+    check(sv is not None and sv['level'] == 6 and (sv['hp'], sv['maxhp']) == (4, 5), f"progress saved ({sv})")
+    g2 = fp.Game()                    # the next launch
+    g2.draw(screen)
+    i = fp.Inp()
+    i.special = {'ENTER'}
+    g2.update(i)
+    check(g2.mode == 'play' and g2.level_idx == 6 and (g2.player.hp, g2.player.maxhp) == (4, 5),
+          f"ENTER on the title continues from level 7 (level={g2.level_idx + 1})")
+    check(abs(g2.time_left - sv['time_left']) <= 1, "the hourglass is restored")
+    g3 = fp.Game()
+    i = fp.Inp()
+    i.special = {'NEW'}
+    g3.update(i)
+    check(g3.level_idx == 0 and g3.time_left >= fp.TOTAL_TIME - 1, "N starts a new game")
+    g2.load(len(fp.LEVELS) - 1)
+    g2.player.exited = True
+    for _ in range(60):
+        g2.update(fp.Inp())
+    check(g2.mode == 'win' and fp.read_save() is None, "winning clears the save")
+    with open(fp.save_path(), "w") as fh:
+        fh.write("{broken")
+    check(fp.Game().save is None, "a damaged save file is ignored")
+    fp.clear_save()
+
+
 def title_shot():
     g = fp.Game()
     g.draw(screen)
@@ -248,5 +288,6 @@ if __name__ == "__main__":
     test_level3_shots()
     test_jump_up_grabs_ledge_behind()
     test_death_prompt_stays()
+    test_save_and_continue()
     print("FAILED" if check.failed else "ALL PASSED")
     sys.exit(1 if check.failed else 0)

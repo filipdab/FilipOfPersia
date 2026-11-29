@@ -4,6 +4,7 @@
 Run:  python3 filip_of_persia.py
 Needs: pygame 2.x  (pip install pygame)
 """
+import json
 import math
 import os
 import random
@@ -35,6 +36,54 @@ def row_of(y):
 
 def col_of(x):
     return int(x // TW)
+
+
+# --------------------------------------------------------------- save game
+def save_path():
+    """Where progress is kept: the usual per-user data folder of each system."""
+    if os.environ.get("FOP_SAVE"):
+        return os.environ["FOP_SAVE"]
+    home = os.path.expanduser("~")
+    if sys.platform == "darwin":
+        base = os.path.join(home, "Library", "Application Support", "Filip of Persia")
+    elif sys.platform.startswith("win"):
+        base = os.path.join(os.environ.get("APPDATA") or home, "Filip of Persia")
+    else:
+        base = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share"),
+                            "filip-of-persia")
+    return os.path.join(base, "save.json")
+
+
+def read_save():
+    """The saved checkpoint (start of the furthest level reached), or None."""
+    try:
+        with open(save_path(), encoding="utf-8") as fh:
+            d = json.load(fh)
+        lvl, hp, maxhp, t = int(d["level"]), int(d["hp"]), int(d["maxhp"]), int(d["time_left"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if not (0 < lvl < len(LEVELS) and 1 <= hp <= maxhp <= 20 and t > 0):
+        return None
+    return dict(level=lvl, hp=hp, maxhp=maxhp, time_left=min(t, TOTAL_TIME))
+
+
+def write_save(level, hp, maxhp, time_left):
+    path = save_path()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(dict(level=level, hp=hp, maxhp=maxhp, time_left=time_left), fh)
+        os.replace(tmp, path)
+    except OSError:
+        pass        # no save on a read-only disk: the game still plays
+
+
+def clear_save():
+    try:
+        os.remove(save_path())
+    except OSError:
+        pass
 
 
 def floor_hit(lvl, c, y0, y1):
@@ -1447,6 +1496,7 @@ class Game:
         self.title_bg = build_bg(self.title_level)
         self.saved_hp = (3, 3)
         self.time_left = TOTAL_TIME
+        self.save = read_save()
 
     def show_msg(self, text, frames=150):
         self.msg, self.msg_t = text, frames
@@ -1462,6 +1512,12 @@ class Game:
         self.time_left = TOTAL_TIME
         self.saved_hp = (3, 3)
         self.load(0)
+
+    def continue_game(self):
+        sv = self.save
+        self.time_left = sv['time_left']
+        self.saved_hp = (sv['hp'], sv['maxhp'])
+        self.load(sv['level'])
 
     def load(self, idx):
         self.level_idx = idx
@@ -1489,16 +1545,23 @@ class Game:
         sp = inp.special
         if self.mode == 'title':
             if 'ENTER' in sp:
+                if self.save:
+                    self.continue_game()
+                else:
+                    self.new_game()
+            elif 'NEW' in sp:
                 self.new_game()
             elif 'ESC' in sp:
                 return 'quit'
             return
         if self.mode in ('win', 'over'):
             if 'ENTER' in sp or 'ESC' in sp:
+                self.save = read_save()
                 self.mode = 'title'
             return
         # play
         if 'TITLE' in sp:
+            self.save = read_save()
             self.mode = 'title'
             return
         if 'ESC' in sp:
@@ -1530,8 +1593,11 @@ class Game:
             if self.fade_out > 45:
                 self.saved_hp = (p.hp, p.maxhp)
                 if self.level_idx + 1 < len(LEVELS):
+                    write_save(self.level_idx + 1, p.hp, p.maxhp, self.time_left)
                     self.load(self.level_idx + 1)
                 else:
+                    clear_save()
+                    self.save = None
                     self.mode = 'win'
                     self.snd.play('win')
             return
@@ -1656,7 +1722,15 @@ class Game:
         ]
         for i, ln in enumerate(lines):
             self.center_text(surf, ln, A.small, 196 + i * 20, (170, 176, 200), shadow=False)
-        if (self.frame // 30) % 2 == 0:
+        if self.save:
+            sv = self.save
+            mins = math.ceil(sv['time_left'] / (60 * FPS))
+            if (self.frame // 30) % 2 == 0:
+                self.center_text(surf, f"Press ENTER to continue from level {sv['level'] + 1}", A.mid, 318,
+                                 (240, 230, 200))
+            self.center_text(surf, f"{LEVELS[sv['level']]['title']}  -  {mins} min left  -  N: new game",
+                             A.small, 350, (170, 176, 200), shadow=False)
+        elif (self.frame // 30) % 2 == 0:
             self.center_text(surf, "Press ENTER to begin", A.mid, 330, (240, 230, 200))
 
     def draw_end(self, surf):
@@ -1710,6 +1784,8 @@ def main():
                     pygame.display.toggle_fullscreen()
                 elif e.key == pygame.K_ESCAPE:
                     inp.special.add('ESC')
+                elif e.key == pygame.K_n and not ctrl:
+                    inp.special.add('NEW')
                 elif e.key == pygame.K_SPACE:
                     inp.special.add('SPACE')
                 elif e.key == pygame.K_a and ctrl:

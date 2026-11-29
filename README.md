@@ -55,6 +55,11 @@ Red potions restore one triangle of health. Golden potions raise your maximum he
 A fall of one floor is safe, a fall of two floors hurts, and a fall of three floors is deadly.
 Stepping on a pressure plate raises the gates for a short time.
 
+Progress is saved at the start of every level, together with your health and the time left.
+On the title screen press **Enter** to continue from the last level reached, or **N** for a new game.
+The save lives in `~/Library/Application Support/Filip of Persia` (macOS), `%APPDATA%\Filip of Persia` (Windows)
+or `~/.local/share/filip-of-persia` (Linux), and is cleared when you escape.
+
 ## Running
 
 Download a ready build for your system from **Actions → Build → Artifacts** (or from Releases), or run it from source:
