@@ -1544,8 +1544,8 @@ class Game:
             self.fade_out = 1
         if not p.alive:
             self.death_t += 1
-            if self.death_t == 70:
-                self.show_msg("Press ENTER to try again", 10 ** 9)
+            if self.death_t == 70:          # drop the level title / time line: the prompt takes over
+                self.msg_t, self.next_time_msg = 0, False
             if self.death_t > 70 and 'ENTER' in sp:
                 self.load(self.level_idx)
 
@@ -1599,8 +1599,9 @@ class Game:
             for i in range(foe.hp):
                 x = W - 18 - i * 14
                 pygame.draw.polygon(surf, GUARD_PALS[foe.skill]['hat'], [(x, H - 5), (x + 11, H - 5), (x + 5.5, H - 17)])
-        if self.msg_t > 0:
-            t = A.font.render(self.msg, True, (235, 235, 235))
+        msg = self.hud_message()
+        if msg:
+            t = A.font.render(msg, True, (235, 235, 235))
             surf.blit(t, (W // 2 - t.get_width() // 2, VIEW_H + 4))
         if self.paused:
             self.center_text(surf, "PAUSED", A.mid, VIEW_H // 2, (240, 220, 160))
@@ -1614,6 +1615,15 @@ class Game:
             ov.fill((0, 0, 0))
             ov.set_alpha(int(255 * k))
             surf.blit(ov, (0, 0))
+
+    def hud_message(self):
+        """Text for the status line. Once Filip is dead the ENTER prompt stays up whenever
+        nothing else is being shown, so another message (time left) cannot hide it for good."""
+        if self.msg_t > 0:
+            return self.msg
+        if not self.player.alive and self.death_t >= 70:
+            return "Press ENTER to try again"
+        return None
 
     def center_text(self, surf, text, font, y, col, shadow=True):
         if shadow:

@@ -198,6 +198,27 @@ def test_level3_shots():
     d.shot("07_level3.png")
 
 
+def test_death_prompt_stays():
+    d = Driver(4)
+    p = d.p
+    d.settle()
+    d.held = {'R'}
+    for _ in range(200):
+        d.tick(1)
+        if not p.alive:
+            break
+    d.held = set()
+    check(not p.alive, f"ran into the spikes (death={p.death})")
+    d.tick(100)
+    check(d.g.hud_message() == "Press ENTER to try again", f"prompt shown ({d.g.hud_message()!r})")
+    d.tick(1, special={'SPACE'})
+    check("LEFT" in (d.g.hud_message() or ""), "Space shows the time left")
+    d.tick(200)
+    check(d.g.hud_message() == "Press ENTER to try again", f"prompt back after the time message ({d.g.hud_message()!r})")
+    d.tick(1, special={'ENTER'})
+    check(p is not d.p and d.p.alive, "ENTER restarts the level")
+
+
 def title_shot():
     g = fp.Game()
     g.draw(screen)
@@ -212,5 +233,6 @@ if __name__ == "__main__":
     test_falls()
     test_climb_down_and_standing_jump()
     test_level3_shots()
+    test_death_prompt_stays()
     print("FAILED" if check.failed else "ALL PASSED")
     sys.exit(1 if check.failed else 0)
